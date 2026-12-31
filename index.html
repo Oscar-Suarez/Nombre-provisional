@@ -20,6 +20,9 @@ button{font:800 16px Nunito,sans-serif;border:0;border-bottom:4px solid #0005;bo
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#160f26;padding:6px 6px env(safe-area-inset-bottom)}
 nav button{background:none;color:var(--ink);border:0}
 nav button.on{color:var(--sun)}
+input{width:100%;font:800 24px monospace;text-align:center;text-transform:uppercase;padding:12px;border-radius:6px;border:0}
+.fila{display:flex;gap:6px}.fila .op{flex:1;min-width:0;height:44px;padding:4px;font-size:13px;border:3px solid transparent}.fila .op.on{border-color:var(--sun)}
+nav[hidden]{display:none}nav button{font-size:12px;padding:12px 2px}
 </style></head><body>
 <div id="app"></div><nav id="nav"></nav>
 <script type="module" src="app.js"></script></body></html>

@@ -1,11 +1,14 @@
 import * as J from './core.js';
 import * as P from './plataforma.js';
+import {OPCIONES,AVATAR_BASE,dibujar} from './avatar.js';
 const NOMBRE='Nombre provisional';
 const PIN_HASH='27027beffa9eb1950db11fff4ba57ea1db77da582b1bd8dc6fd3666cbcae7aed'; // SHA-256; es seguridad solo para pruebas
 const MAX_CAMBIOS=3;
+const INVITACION_HASH='ffe1a3f918b36c2458c3d3e78703c95c3310aa58e5c2780d08a0e17821f43232';
 const sha=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,'0')).join('');
 
 const S=Object.assign(J.nuevoEstado(), await P.cargar());
+S.avatar={...AVATAR_BASE,...S.avatar};
 let vista='Gym', msg='', ocupado=false;
 const hoy=()=>{const d=new Date();return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5};
 const minutos=()=>Math.floor((Date.now()-S.inicio)/60000);
@@ -21,6 +24,12 @@ async function enGym(){
   return false;
 }
 const ACCIONES={
+  async invitar(){
+    const h=await sha(document.getElementById('codigo').value.trim().toUpperCase());
+    if(h===INVITACION_HASH){ S.invitacion=h; msg='' } else msg='Ese código no es válido.';
+  },
+  invitado(){ S.sesion=true; msg='' },
+  ropa(x){ const [k,i]=x.split('.'); S.avatar[k]=+i },
   async registrar(){
     const cambio=!!S.gym;
     if(cambio && !S.dev && (S.cambios||0)>=MAX_CAMBIOS){ msg='Ya usaste tus 3 cambios de gym.'; return }
@@ -43,9 +52,11 @@ const ACCIONES={
   incubar(){ J.incubar(S); msg='Huevos incubados.' },
   tiempo(){ if(S.inicio){ S.inicio-=15*60000; msg='+15 min a la sesión.' } else msg='Primero haz check-in.' },
   gps(){ S.sinGps=!S.sinGps },
-  reiniciar(){ if(confirm('¿Borrar todo el progreso?')){ Object.assign(S,J.nuevoEstado(),{cambios:0}); msg='Progreso borrado.' } }
+  reiniciar(){ if(confirm('¿Borrar todo el progreso?')){ Object.assign(S,J.nuevoEstado(),{cambios:0,avatar:{...AVATAR_BASE}}); msg='Progreso borrado.' } }
 };
 const VISTAS={
+  Personaje:()=>`<h2>Personaje</h2><div style="text-align:center">${dibujar(S.avatar)}</div>`
+   +Object.entries(OPCIONES).map(([k,o])=>`<p>${o.n}</p><div class="fila">${o.v.map((v,i)=>`<button data-a="ropa:${k}.${i}" class="op${S.avatar[k]===i?' on':''}" ${v[0]==='#'?`style="background:${v}" aria-label="${o.n} ${i+1}"`:''}>${v[0]==='#'?'':v}</button>`).join('')}</div>`).join(''),
   Gym:()=>`<h1>${NOMBRE}</h1>
    <div class="grid"><div class="card">🔥 Racha: ${S.racha}</div><div class="card">🪙 ${S.monedas}</div></div>
    ${!S.gym?'<p>Párate dentro de tu gym y guárdalo.</p>'+btn('Guardar mi gym','registrar')
@@ -58,6 +69,12 @@ const VISTAS={
   Dev:()=>`<h2>Herramientas</h2><p>🪙 ${S.monedas}</p>${btn('Sumar 500 monedas','monedas')}${btn('Dar un huevo','huevo')}${btn('Incubar huevos','incubar')}${btn('Sumar 15 min a la sesión','tiempo')}${btn('GPS: '+(S.sinGps?'ignorado':'activo'),'gps')}${btn('Borrar progreso','reiniciar')}${btn('Salir del modo desarrollador','logout')}`
 };
 function render(){
+  // Puertas de entrada: invitación y luego inicio de sesión
+  const puerta = S.invitacion!==INVITACION_HASH
+    ? `<h1>Código de invitación</h1><p>Esta prueba es solo por invitación.</p><input id="codigo" aria-label="Código de invitación" maxlength="8" autocomplete="off" autocapitalize="characters">${btn('Entrar','invitar')}`
+    : !S.sesion ? `<h1>${NOMBRE}</h1><p>Pronto podrás entrar con Google y sincronizar tu progreso.</p>${btn('Continuar sin cuenta','invitado')}` : '';
+  nav.hidden=!!puerta;
+  if(puerta){ app.innerHTML=puerta+`<p role="status" style="color:var(--sun)">${msg}</p>`; return }
   const tabs=Object.keys(VISTAS).filter(v=>v!=='Dev'||S.dev);
   app.innerHTML=VISTAS[vista]()+`<p role="status" style="color:var(--sun)">${msg}</p>`;
   nav.innerHTML=tabs.map(v=>`<button class="${v===vista?'on':''}" data-v="${v}">${v}</button>`).join('');

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Nombre provisional</title>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@600&family=Nunito:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#24193a;--card:#35275a;--ink:#f6f1ff;--mint:#7ef0c0;--sun:#ffd166}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px Nunito,sans-serif;padding:calc(16px + env(safe-area-inset-top)) 16px 90px;max-width:480px;margin:auto}
+h1,h2,.big{font-family:"Pixelify Sans",monospace;margin:8px 0}
+.big{font-size:56px;text-align:center}
+button{font:800 16px Nunito,sans-serif;border:0;border-bottom:4px solid #0005;border-radius:6px;padding:12px;background:var(--mint);color:#1b1230;width:100%;margin:6px 0}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.card{background:var(--card);border-radius:8px;padding:12px;text-align:center}
+.egg{width:64px;height:82px;margin:8px auto;background:#efe3c8;border-radius:50% 50% 50% 50%/62% 62% 38% 38%;animation:b 2s ease-in-out infinite;font-size:30px;line-height:82px;color:#24193a}
+.pet{font-size:48px;animation:b 2s ease-in-out infinite}
+@keyframes b{50%{transform:scale(1.04,.96)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#160f26;padding:6px 6px env(safe-area-inset-bottom)}
+nav button{background:none;color:var(--ink);border:0}
+nav button.on{color:var(--sun)}
+</style></head><body>
+<div id="app"></div><nav id="nav"></nav>
+<script type="module" src="app.js"></script></body></html>

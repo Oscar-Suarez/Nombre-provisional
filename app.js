@@ -12,9 +12,9 @@ const S=Object.assign(J.nuevoEstado(), await P.cargar());
 S.avatar=migrar(S.avatar);
 const esc=t=>t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let parte='Cuerpo';
-const PARTES={Cuerpo:['cuerpo','piel'],Cara:['cara','ojos'],'Características':['brazoD','brazoI','piernaD','piernaI','vitiligo','pecas','cicatriz','silla'],Cabello:['peinado','pelo'],Ropa:['playera','short']};
+const PARTES={Cuerpo:['cuerpo','piel'],Cara:['cara','ojos'],'Características':['brazoD','brazoI','piernaD','piernaI','silla'],Cabello:['peinado','pelo'],Ropa:['playera','short']};
 const TITULOS={cuerpo:'Cuerpo',piel:'Tono de piel',brazoD:'Brazo derecho',brazoI:'Brazo izquierdo',piernaD:'Pierna derecha',piernaI:'Pierna izquierda',ojos:'Color de ojos',pelo:'Color de cabello',playera:'Color del top (cuerpo B)',short:'Color del short'};
-const EXTRAS={vitiligo:'Vitiligo',pecas:'Pecas',cicatriz:'Cicatriz',silla:'Silla de ruedas'};
+const EXTRAS={silla:'Silla de ruedas'};
 function opcion(k,v,i,texto){
   const on=S.avatar[k]===v, color=typeof v==='string'&&v[0]==='#', idx=color||k==='cuerpo'?i:v;
   const sel=on||S.avatar[k]===idx;

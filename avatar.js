@@ -5,7 +5,7 @@ export const OPCIONES={
   cuerpo:['A','B'],piel:['#ffdbb5','#f4b98a','#e0a072','#b97a50','#8d5534','#5a3522'],
   cara:lista(10),ojos:['#5a3018','#8a5524','#3f7f4f','#3b74c4','#6b7785','#b5791f'],
   peinado:lista(16),pelo:['#2c2b36','#5a3620','#a4642c','#e8c15a','#c7453b','#dcdce4','#4b8fe0','#d668b0'],
-  vitiligo:[0,1],pecas:[0,1],cicatriz:[0,1],silla:[0,1],brazoD:lista(9),brazoI:lista(9),piernaD:lista(9),piernaI:lista(9),
+  silla:[0,1],brazoD:lista(9),brazoI:lista(9),piernaD:lista(9),piernaI:lista(9),
   playera:['#45464f','#eeeeee','#ef6f6c','#42a5f5','#2b3350','#7ef0c0'],short:['#45464f','#2d62a8','#8a8458','#e06d78']
 };
 export const AVATAR_BASE={...Object.fromEntries(Object.keys(OPCIONES).map(k=>[k,0])),piel:1,peinado:0,nombre:'',listo:false,v:3};
@@ -34,7 +34,7 @@ export function dibujar(a,{alto=256,cabeza=false}={}){
   const W=128,g=new Array(W*320),put=(x,y,c)=>{if(x>=0&&x<W&&y>=0&&y<320)g[y*W+x]=c};
   const col=k=>OPCIONES[k][a[k]],piel=col('piel'),borde=tinte([95,55,45],150,piel);
   const ext=[a.brazoD,a.brazoI,a.piernaD,a.piernaI];
-  const carne=(x,y,c)=>a.vitiligo&&[[52,44,7],[71,80,8],[44,112,8],[69,150,9],[55,175,6]].some(([u,v,q])=>Math.abs(x-u)+Math.abs(y-v)*.7+(x*7+y*3)%4<q)?'#fbe6da':tinte(rgb(c),198,piel);
+  const carne=(x,y,c)=>tinte(rgb(c),198,piel);
   const cuerpo=puntos(SP.cuerpos[a.cuerpo]),miembros=[[],[],[],[]];
   let pieY=0;
   for(const p of cuerpo){ pieY=Math.max(pieY,p[1]); if(p[2]>='0'&&p[2]<='3') miembros[+p[2]].push(p) }
@@ -76,16 +76,20 @@ export function dibujar(a,{alto=256,cabeza=false}={}){
     }
   });
   for(const [x,y,t,c] of puntos(SP.caras[a.cara])) put(x,y,t==='s'?carne(x,y,c):t==='e'&&a.ojos?tinte(rgb(c),55,col('ojos')):c);
-  if(a.pecas) for(const [x,y] of [[45,82],[48,84],[46,86],[66,82],[69,84],[67,86]]) put(x,y,tinte([160,160,160],198,piel));
-  if(a.cicatriz) for(let i=0;i<9;i++) put(68+(i>>1),52+i,'#a8554f');
-  const [dx,dy]=[[-4,0],[-7,0],[-11,0],[-17,0],[-5,0],[-5,0],[-7,0],[-9,-3],[-17,0],[-6,0],[-4,0],[-6,0],[-12,-3],[-17,0],[-7,0]][(a.peinado||1)-1];
+  const [dx,dy]=[[-4,0],[-7,0],[-11,0],[-17,0],[-5,0],[-5,0],[-7,0],[-9,-3],[-17,0],[-6,0],[-4,0],[-6,0],[-12,-3],[-17,0],[-7,0]].map(p=>p.map(v=>Math.round(v*.82)))[(a.peinado||1)-1];
   if(a.peinado) for(const [x,y,,c] of puntos(SP.pelos[a.peinado-1])) put(x+dx,y+dy,a.pelo?tinte(rgb(c),48,col('pelo')):c);
-  if(a.silla&&!cabeza) for(const x0 of [14,98]) for(let y=pieY-62;y<=pieY;y++) for(let x=x0;x<x0+9;x++) put(x,y,x<x0+2||x>x0+6||y<pieY-60||y>pieY-2?'#23252e':'#6b7080');
+  if(a.silla&&!cabeza){ // postura sentada: baja el tronco y acorta las piernas
+    const cadera=pieY-58,n=new Array(g.length),baja=18;
+    g.forEach((c,i)=>{if(!c)return;const x=i%W,y=i/W|0,d=y<=cadera?y+baja:Math.round(cadera+baja+(y-cadera)*.6);if(d<320)n[d*W+x]=c});
+    const [sw,sp]=SP.silla,x0=64-(sw>>1),y0=pieY-92;
+    for(const [x,y,c] of sp) if(!n[(y0+y)*W+x0+x]) n[(y0+y)*W+x0+x]=c;
+    g.length=0; n.forEach((c,i)=>g[i]=c);
+  }
   // Un solo trazo por color: muchos menos elementos que pintar
   const trazos={};
   for(let y=0;y<320;y++)for(let x=0;x<W;){const c=g[y*W+x];let n=1;while(x+n<W&&g[y*W+x+n]===c)n++;if(c)(trazos[c]??=[]).push(`M${x} ${y}h${n}v1h-${n}z`);x+=n}
   const o=Object.entries(trazos).map(([c,d])=>`<path fill="${c}" d="${d.join('')}"/>`).join('');
-  const vb=cabeza?'12 10 96 110':`0 10 120 ${pieY-6}`;
+  const vb=cabeza?'20 22 80 94':`0 10 120 ${pieY-6}`;
   const svg=`<svg viewBox="${vb}" height="${alto}" shape-rendering="crispEdges" role="img" aria-label="Personaje">${o}</svg>`;
   if(hechos.size>200) hechos.clear();
   hechos.set(llave,svg);

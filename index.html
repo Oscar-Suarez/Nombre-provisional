@@ -26,6 +26,9 @@ input{width:100%;font:800 24px monospace;text-align:center;text-transform:upperc
 .escena{position:sticky;top:0;z-index:1;display:flex;justify-content:center;padding:8px;border-radius:8px;background:linear-gradient(var(--card) 78%,#8a6a4a 78%);margin-bottom:8px}
 .escena svg{height:min(256px,34vh);width:auto}#nombre{text-transform:none;font-size:18px}
 nav[hidden]{display:none}nav button{font-size:12px;padding:12px 2px}
+.menu{display:flex;gap:4px;margin:8px 0}.menu button{background:var(--card);color:var(--ink);font-size:11px;padding:8px 2px;border-bottom:4px solid transparent}.menu button.on{border-color:var(--sun);color:var(--sun)}.menu b{display:block;font:600 20px "Pixelify Sans"}
+.pasos{display:flex;gap:8px}
+@media(min-width:800px){body:has(.editor){max-width:880px}.editor{display:grid;grid-template-columns:320px 1fr;gap:24px;align-items:start}.lado{position:sticky;top:16px}.editor .escena{position:static}.editor .escena svg{height:min(440px,64vh)}.menu{margin-top:0}}
 </style></head><body>
 <div id="app"></div><nav id="nav"></nav>
 <script type="module" src="app.js"></script></body></html>

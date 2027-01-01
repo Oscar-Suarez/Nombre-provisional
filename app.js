@@ -4,14 +4,15 @@ import {OPCIONES,AVATAR_BASE,dibujar,migrar} from './avatar.js';
 const NOMBRE='Nombre provisional';
 const PIN_HASH='27027beffa9eb1950db11fff4ba57ea1db77da582b1bd8dc6fd3666cbcae7aed'; // SHA-256; es seguridad solo para pruebas
 const MAX_CAMBIOS=3;
+const PEDIR_INVITACION=false; // poner en true para volver a pedir el código
 const INVITACION_HASH='ffe1a3f918b36c2458c3d3e78703c95c3310aa58e5c2780d08a0e17821f43232';
 const sha=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,'0')).join('');
 
 const S=Object.assign(J.nuevoEstado(), await P.cargar());
 S.avatar=migrar(S.avatar);
 const esc=t=>t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let parte='Características';
-const PARTES={'Características':['cuerpo','piel','brazoD','brazoI','piernaD','piernaI','vitiligo','pecas','cicatriz','silla'],Cara:['cara','ojos'],Cabello:['peinado','pelo'],Ropa:['playera','short']};
+let parte='Cuerpo';
+const PARTES={Cuerpo:['cuerpo','piel'],Cara:['cara','ojos'],'Características':['brazoD','brazoI','piernaD','piernaI','vitiligo','pecas','cicatriz','silla'],Cabello:['peinado','pelo'],Ropa:['playera','short']};
 const TITULOS={cuerpo:'Cuerpo',piel:'Tono de piel',brazoD:'Brazo derecho',brazoI:'Brazo izquierdo',piernaD:'Pierna derecha',piernaI:'Pierna izquierda',ojos:'Color de ojos',pelo:'Color de cabello',playera:'Color del top (cuerpo B)',short:'Color del short'};
 const EXTRAS={vitiligo:'Vitiligo',pecas:'Pecas',cicatriz:'Cicatriz',silla:'Silla de ruedas'};
 function opcion(k,v,i,texto){
@@ -28,8 +29,10 @@ function editor(){
     return fila(TITULOS[k],v.map((x,i)=>opcion(k,x,i)).join(''));
   }).join('');
   const extras=parte==='Características'?fila('Detalles',Object.entries(EXTRAS).map(([k,t])=>`<button data-a="ropa:${k}.${S.avatar[k]?0:1}" class="op${S.avatar[k]?' on':''}" aria-pressed="${!!S.avatar[k]}">${t}</button>`).join('')):'';
-  return `<div class="escena">${dibujar(S.avatar)}</div><input id="nombre" aria-label="Nombre de tu personaje" placeholder="Nombre de tu personaje" maxlength="16" value="${esc(S.avatar.nombre)}">
-  <div class="fila partes">${Object.keys(PARTES).map(p=>`<button data-a="parte:${p}" class="op${p===parte?' on':''}">${p}</button>`).join('')}</div>${ops}${extras}`;
+  const p=Object.keys(PARTES),n=p.indexOf(parte);
+  return `<div class="editor"><div class="lado"><div class="escena">${dibujar(S.avatar)}</div><input id="nombre" aria-label="Nombre de tu personaje" placeholder="Nombre de tu personaje" maxlength="16" value="${esc(S.avatar.nombre)}"></div>
+  <div><div class="menu">${p.map((x,i)=>`<button data-a="parte:${x}" class="${x===parte?'on':''}"><b>${i+1}</b>${x}</button>`).join('')}</div>${ops}${extras}
+  <div class="pasos">${n?btn('Anterior','parte:'+p[n-1]):''}${n<p.length-1?btn('Siguiente','parte:'+p[n+1]):''}</div></div></div>`;
 }
 let vista='Gym', msg='', ocupado=false;
 const hoy=()=>{const d=new Date();return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5};
@@ -93,7 +96,7 @@ const VISTAS={
 };
 function render(){
   // Puertas de entrada: invitación y luego inicio de sesión
-  const puerta = S.invitacion!==INVITACION_HASH
+  const puerta = PEDIR_INVITACION && S.invitacion!==INVITACION_HASH
     ? `<h1>Código de invitación</h1><p>Esta prueba es solo por invitación.</p><input id="codigo" aria-label="Código de invitación" maxlength="8" autocomplete="off" autocapitalize="characters">${btn('Entrar','invitar')}`
     : !S.sesion ? `<h1>${NOMBRE}</h1><p>Pronto podrás entrar con Google y sincronizar tu progreso.</p>${btn('Continuar sin cuenta','invitado')}` : '';
   const crear=!puerta && !S.avatar.listo;
@@ -107,7 +110,7 @@ function render(){
 document.addEventListener('click',async e=>{
   const b=e.target.closest('button'); if(!b||ocupado) return;
   if(b.dataset.v){ vista=b.dataset.v; msg='' }
-  else{ const [a,i]=b.dataset.a.split(':'); ocupado=true; await ACCIONES[a](i); ocupado=false; await P.guardar(S) }
+  else{ const [a,i]=b.dataset.a.split(':'); ocupado=true; try{ await ACCIONES[a](i) } finally{ ocupado=false } await P.guardar(S) }
   render();
 });
 document.addEventListener('input',e=>{ if(e.target.id==='nombre'){ S.avatar.nombre=e.target.value; P.guardar(S) } });

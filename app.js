@@ -1,6 +1,6 @@
 import * as J from './core.js';
 import * as P from './plataforma.js';
-import {OPCIONES,AVATAR_BASE,dibujar,migrar,icono} from './avatar.js';
+import {OPCIONES,AVATAR_BASE,dibujar,migrar,icono} from './avatar.js?v=4';
 const NOMBRE='Nombre provisional';
 const PIN_HASH='27027beffa9eb1950db11fff4ba57ea1db77da582b1bd8dc6fd3666cbcae7aed'; // SHA-256; es seguridad solo para pruebas
 const MAX_CAMBIOS=3;
@@ -12,13 +12,13 @@ const S=Object.assign(J.nuevoEstado(), await P.cargar());
 S.avatar=migrar(S.avatar);
 const esc=t=>t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let parte='Cuerpo';
-const PARTES={Cuerpo:['cuerpo','piel'],Cara:['cara','ojos'],'Características':['brazoD','brazoI','piernaD','piernaI','silla'],Cabello:['peinado','pelo'],Ropa:['playera','short']};
-const TITULOS={cuerpo:'Cuerpo',piel:'Tono de piel',brazoD:'Brazo derecho',brazoI:'Brazo izquierdo',piernaD:'Pierna derecha',piernaI:'Pierna izquierda',ojos:'Color de ojos',pelo:'Color de cabello',playera:'Color del top (cuerpo B)',short:'Color del short'};
+const PARTES={Cuerpo:['cuerpo','piel'],Cara:['cara','ojos'],'Características':['brazoD','brazoI','piernaD','piernaI','silla'],Cabello:['peinado','pelo'],Ropa:['sup','inf','playera','short'],Accesorios:['gorro','lentes','buds','muneca','guantes','cinto']};
+const TITULOS={sup:'Prenda superior',inf:'Prenda inferior',gorro:'Cabeza',lentes:'Lentes',buds:'Auriculares',muneca:'Muñeca',guantes:'Guantes',cinto:'Cinturón',cuerpo:'Cuerpo',piel:'Tono de piel',brazoD:'Brazo derecho',brazoI:'Brazo izquierdo',piernaD:'Pierna derecha',piernaI:'Pierna izquierda',ojos:'Color de ojos',pelo:'Color de cabello',playera:'Color del top (cuerpo B)',short:'Color del short'};
 const EXTRAS={silla:'Silla de ruedas'};
 function opcion(k,v,i,texto){
   const on=S.avatar[k]===v, color=typeof v==='string'&&v[0]==='#', idx=color||k==='cuerpo'?i:v;
   const sel=on||S.avatar[k]===idx;
-  const dentro=color?'':texto??(/^(brazo|pierna)/.test(k)&&v>1?icono(k,v):null)??dibujar({...S.avatar,[k]:idx},{alto:k==='cara'||k==='peinado'?64:84,cabeza:k==='cara'||k==='peinado'});
+  const dentro=color?'':texto??(/^(brazo|pierna)/.test(k)&&v>1?icono(k,v):null)??dibujar({...S.avatar,[k]:idx},{alto:['cara','peinado','gorro','lentes','buds'].includes(k)?64:84,cabeza:['cara','peinado','gorro','lentes','buds'].includes(k)});
   return `<button data-a="ropa:${k}.${idx}" class="op${sel?' on':''}" aria-pressed="${sel}" aria-label="${TITULOS[k]||texto||k} ${i+1}" ${color?`style="background:${v}"`:''}>${dentro}</button>`;
 }
 const fila=(t,h)=>`${t?`<p>${t}</p>`:''}<div class="fila">${h}</div>`;

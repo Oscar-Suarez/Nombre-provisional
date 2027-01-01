@@ -1,11 +1,12 @@
 // Personaje por capas con los sprites de referencia. Sin DOM: devuelve un SVG como texto.
 import SP from './sprites.js';
+import RP from './ropa.js';
 const lista=n=>[...Array(n).keys()];
 export const OPCIONES={
   cuerpo:['A','B'],piel:['#ffdbb5','#f4b98a','#e0a072','#b97a50','#8d5534','#5a3522'],
   cara:lista(10),ojos:['#5a3018','#8a5524','#3f7f4f','#3b74c4','#6b7785','#b5791f'],
   peinado:lista(16),pelo:['#2c2b36','#5a3620','#a4642c','#e8c15a','#c7453b','#dcdce4','#4b8fe0','#d668b0'],
-  silla:[0,1],brazoD:lista(9),brazoI:lista(9),piernaD:lista(9),piernaI:lista(9),
+  silla:[0,1],sup:lista(7),inf:lista(7),gorro:lista(5),lentes:[0,1],buds:[0,1],muneca:lista(3),guantes:[0,1],cinto:[0,1],brazoD:lista(9),brazoI:lista(9),piernaD:lista(9),piernaI:lista(9),
   playera:['#45464f','#eeeeee','#ef6f6c','#42a5f5','#2b3350','#7ef0c0'],short:['#45464f','#2d62a8','#8a8458','#e06d78']
 };
 export const AVATAR_BASE={...Object.fromEntries(Object.keys(OPCIONES).map(k=>[k,0])),piel:1,peinado:0,nombre:'',listo:false,v:3};
@@ -27,6 +28,14 @@ function puntos(s){
   return cache.get(s);
 }
 const hechos=new Map();
+function poner(s,cx,y0,put,ver=()=>true,ancho=1){
+  const [w,h,pal,d]=s,an=Math.round(w*ancho),px=[];
+  for(let i=0;i<d.length;i+=2) for(let j=0;j<d[i];j++) px.push(d[i+1]);
+  for(let y=0;y<h;y++) for(let x=0;x<an;x++){
+    const c=px[y*w+Math.floor(x*w/an)], X=Math.round(cx-an/2)+x;
+    if(c&&ver(X,y0+y)) put(X,y0+y,pal[c-1]);
+  }
+}
 export function dibujar(a,{alto=256,cabeza=false}={}){
   a={...AVATAR_BASE,...a};
   const llave=JSON.stringify([{...a,nombre:0,listo:0},alto,cabeza]);
@@ -58,6 +67,23 @@ export function dibujar(a,{alto=256,cabeza=false}={}){
     else if(t==='b'&&a.short) r=tinte(rgb(c),70,col('short'));
     put(x,y,r);
   }
+  // Prendas: van sobre el cuerpo y debajo de las prótesis
+  const media=i=>(ancho[i][0]+ancho[i][1])/2, cx=Math.round((media(2)+media(3))/2), f=a.cuerpo?.9:1;
+  const brazos=new Set([...miembros[0],...miembros[1]].map(p=>p[1]*W+p[0]));
+  const lado=(x,i,j)=>Math.abs(x-media(i))<Math.abs(x-media(j))?i:j;
+  if(a.inf){
+    const s=RP.inf[a.inf-1];
+    for(const [x,y,t,c] of cuerpo) if(t==='b') put(x,y,carne(x,y,'#e6aa82'));
+    poner(s,cx,153,put,(x,y)=>{const i=lado(x,2,3);return !(ext[i]&&y>fin[i])&&!(brazos.has(y*W+x)&&Math.abs(x-cx)>20)},f);
+  }
+  if(a.sup){
+    for(const [x,y,t] of cuerpo) if(t==='c') put(x,y,carne(x,y,'#e6aa82'));
+    const manga=[2,4,6].includes(a.sup), s=RP.sup[a.sup-1];
+    poner(s,cx,[4,6].includes(a.sup)?101:107,put,(x,y)=>{
+      if(!manga) return !(brazos.has(y*W+x)&&Math.abs(x-cx)>20);
+      const i=lado(x,0,1); return !(ext[i]&&Math.abs(x-cx)>20&&y>fin[i]);
+    },f);
+  }
   // Prótesis: cada sprite se escala al largo del miembro que reemplaza
   ext.forEach((e,i)=>{
     if(e<2) return;
@@ -78,6 +104,22 @@ export function dibujar(a,{alto=256,cabeza=false}={}){
   for(const [x,y,t,c] of puntos(SP.caras[a.cara])) put(x,y,t==='s'?carne(x,y,c):t==='e'&&a.ojos?tinte(rgb(c),55,col('ojos')):c);
   const [dx,dy]=[[-4,0],[-7,0],[-11,0],[-17,0],[-5,0],[-5,0],[-7,0],[-9,-3],[-17,0],[-6,0],[-4,0],[-6,0],[-12,-3],[-17,0],[-7,0]].map(p=>p.map(v=>Math.round(v*.82)))[(a.peinado||1)-1];
   if(a.peinado) for(const [x,y,,c] of puntos(SP.pelos[a.peinado-1])) put(x+dx,y+dy,a.pelo?tinte(rgb(c),48,col('pelo')):c);
+  // Accesorios
+  const A=RP.acc, cab=puntos(SP.caras[a.cara]), fx=cab.map(p=>p[0]), hx=(Math.min(...fx)+Math.max(...fx))/2, tope=Math.min(...cab.map(p=>p[1]));
+  if(a.cinto) poner(A.cinto,cx,151,put,undefined,f);
+  [0,1].forEach(i=>{
+    if(ext[i]) return;
+    const y1=Math.max(...miembros[i].map(p=>p[1])), xs=miembros[i].filter(p=>p[1]===y1-14).map(p=>p[0]), x=(Math.min(...xs)+Math.max(...xs))/2;
+    if(a.guantes) poner(A.guante,x,y1-14,put);
+    if(a.muneca===1) poner(A.muneq,x,y1-21,put);
+    if(a.muneca===2&&i) poner(A.reloj,x,y1-24,put);
+  });
+  if(a.lentes) poner(A.lentes,hx-4,57,put);
+  if(a.buds) poner(A.buds,hx+22,70,put);
+  if(a.gorro===1) poner(A.gorra,hx-4,tope-3,put);
+  if(a.gorro===2) poner(A.gorro,hx,tope-4,put);
+  if(a.gorro===3) poner(A.diadema,hx,tope-4,put,undefined,1.45);
+  if(a.gorro===4) poner(A.banda,hx,tope+17,put);
   if(a.silla&&!cabeza){ // postura sentada: baja el tronco y acorta las piernas
     const cadera=pieY-58,n=new Array(g.length),baja=18;
     g.forEach((c,i)=>{if(!c)return;const x=i%W,y=i/W|0,d=y<=cadera?y+baja:Math.round(cadera+baja+(y-cadera)*.6);if(d<320)n[d*W+x]=c});

@@ -10,12 +10,26 @@ const sha=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new T
 const S=Object.assign(J.nuevoEstado(), await P.cargar());
 S.avatar=migrar(S.avatar);
 const esc=t=>t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let parte='Cuerpo';
-const PARTES={Cuerpo:['cuerpo','piel'],Cara:['cara','pestanas','ojos'],Cabello:['peinado','pelo'],Inclusión:['vitiligo','pecas','cicatriz','brazoD','brazoI','piernaD','piernaI','silla'],Ropa:['playera','short','tenis']};
+let parte='Características';
+const PARTES={'Características':['cuerpo','piel','brazoD','brazoI','piernaD','piernaI','vitiligo','pecas','cicatriz','silla'],Cara:['cara','ojos'],Cabello:['peinado','pelo'],Ropa:['playera','short']};
+const TITULOS={cuerpo:'Cuerpo',piel:'Tono de piel',brazoD:'Brazo derecho',brazoI:'Brazo izquierdo',piernaD:'Pierna derecha',piernaI:'Pierna izquierda',ojos:'Color de ojos',pelo:'Color de cabello',playera:'Color del top (cuerpo B)',short:'Color del short'};
+const EXTRAS={vitiligo:'Vitiligo',pecas:'Pecas',cicatriz:'Cicatriz',silla:'Silla de ruedas'};
+function opcion(k,v,i,texto){
+  const on=S.avatar[k]===v, color=typeof v==='string'&&v[0]==='#', idx=color||k==='cuerpo'?i:v;
+  const sel=on||S.avatar[k]===idx;
+  const dentro=color?'':texto??dibujar({...S.avatar,[k]:idx},{alto:k==='cara'||k==='peinado'?64:84,cabeza:k==='cara'||k==='peinado'});
+  return `<button data-a="ropa:${k}.${idx}" class="op${sel?' on':''}" aria-pressed="${sel}" aria-label="${TITULOS[k]||texto||k} ${i+1}" ${color?`style="background:${v}"`:''}>${dentro}</button>`;
+}
+const fila=(t,h)=>`${t?`<p>${t}</p>`:''}<div class="fila">${h}</div>`;
 function editor(){
-  const ops=PARTES[parte].map(k=>{const o=OPCIONES[k];return `<p>${o.n}</p><div class="fila">${o.v.map((v,i)=>{const col=v[0]==='#';return `<button data-a="ropa:${k}.${i}" class="op${S.avatar[k]===i?' on':''}" aria-pressed="${S.avatar[k]===i}" ${col?`style="background:${v}" aria-label="${o.n} ${i+1}"`:''}>${col?'':v}</button>`}).join('')}</div>`}).join('');
+  const ops=PARTES[parte].filter(k=>!EXTRAS[k]).map(k=>{
+    const v=OPCIONES[k];
+    if(k==='cara') return fila('Tipo A',v.slice(0,5).map((x,i)=>opcion(k,x,i)).join(''))+fila('Tipo B',v.slice(5).map((x,i)=>opcion(k,x,i+5)).join(''));
+    return fila(TITULOS[k],v.map((x,i)=>opcion(k,x,i)).join(''));
+  }).join('');
+  const extras=parte==='Características'?fila('Detalles',Object.entries(EXTRAS).map(([k,t])=>`<button data-a="ropa:${k}.${S.avatar[k]?0:1}" class="op${S.avatar[k]?' on':''}" aria-pressed="${!!S.avatar[k]}">${t}</button>`).join('')):'';
   return `<div class="escena">${dibujar(S.avatar)}</div><input id="nombre" aria-label="Nombre de tu personaje" placeholder="Nombre de tu personaje" maxlength="16" value="${esc(S.avatar.nombre)}">
-  <div class="fila partes">${Object.keys(PARTES).map(p=>`<button data-a="parte:${p}" class="op${p===parte?' on':''}">${p}</button>`).join('')}</div>${ops}`;
+  <div class="fila partes">${Object.keys(PARTES).map(p=>`<button data-a="parte:${p}" class="op${p===parte?' on':''}">${p}</button>`).join('')}</div>${ops}${extras}`;
 }
 let vista='Gym', msg='', ocupado=false;
 const hoy=()=>{const d=new Date();return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5};

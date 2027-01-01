@@ -1,52 +1,68 @@
-// Personaje por capas PNG (carpeta arte/). Todas miden 460x980 y salen del mismo maniquí.
-const NOMBRES=['A','B','camiseta','short',...Array.from({length:17},(_,i)=>'pelo'+(i+1))];
-const IMG=Object.fromEntries(await Promise.all(NOMBRES.map(n=>new Promise(ok=>{
-  const im=new Image(); im.onload=im.onerror=()=>ok([n,im]); im.src=`./arte/${n}.png?v=2`; }))));
-
+// Personaje por capas (carpeta arte/). Todas miden 230x490 y salen del mismo maniquí.
+const W=230,H=490;
 export const OPCIONES={
-  cuerpo:['A','B'], piel:['#ffdbb5','#f4b98a','#e0a072','#b97a50','#8d5534','#5a3522'],
+  cuerpo:['A','B'], cara:[...Array(10).keys()], // 0-4 dibujadas sobre A, 5-9 sobre B; sirven en ambos
+  piel:['#ffdbb5','#f4b98a','#e0a072','#b97a50','#8d5534','#5a3522'],
   estilo:[...Array(18).keys()], pelo:['#2c2b36','#5a3620','#a4642c','#e8c15a','#c7453b','#dcdce4','#4b8fe0','#d668b0'],
   camiseta:[0,1], shorts:[0,1]
 };
-export const AVATAR_BASE={cuerpo:0,piel:1,estilo:1,pelo:0,camiseta:0,shorts:0,nombre:'',listo:false,v:3};
-export const migrar=a=>({...AVATAR_BASE,...a}); // conserva los datos guardados
+export const AVATAR_BASE={cuerpo:0,cara:0,piel:1,estilo:1,pelo:0,camiseta:0,shorts:0,nombre:'',listo:false,v:4};
+export function migrar(a){ // conserva los datos guardados
+  const n={...AVATAR_BASE,...a,v:4};
+  if(a&&!(a.v>=4)) n.cara=a.cara==null?(n.cuerpo===1?9:0):a.cara+n.cuerpo*5;
+  return n;
+}
 export const icono=()=>'';
 
+// Las imágenes se cargan solo cuando hacen falta
+let avisar=()=>{}, pendiente=false;
+export const alCargar=f=>{avisar=f};
+const IMG=new Map();
+function imagen(n){
+  let i=IMG.get(n);
+  if(!i){
+    i=new Image(); IMG.set(n,i);
+    i.onload=()=>{ i.lista=true; if(!pendiente){ pendiente=true; setTimeout(()=>{pendiente=false;avisar()},60) } };
+    i.onerror=()=>IMG.delete(n);
+    i.src=`./arte/${n}.webp?v=4`;
+  }
+  return i.lista?i:null;
+}
+function guardar(mapa,k,v,max){ mapa.set(k,v); if(mapa.size>max) mapa.delete(mapa.keys().next().value); }
+const lienzo=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 const hechas=new Map();
 function tenir(nombre,a){
-  const llave=nombre+a.piel+'-'+a.pelo;
+  const llave=[nombre,a.piel,a.pelo].join();
   if(hechas.has(llave)) return hechas.get(llave);
-  const c=document.createElement('canvas'); c.width=460; c.height=980;
-  const x=c.getContext('2d'); x.drawImage(IMG[nombre],0,0);
-  if(nombre!=='camiseta'&&nombre!=='short'){
-    const d=x.getImageData(0,0,460,980), p=d.data;
-    const piel=rgb(OPCIONES.piel[a.piel]).map((v,i)=>v/rgb(OPCIONES.piel[1])[i]), pelo=rgb(OPCIONES.pelo[a.pelo]);
-    for(let i=0;i<p.length;i+=4){
-      const r=p[i],g=p[i+1],b=p[i+2];
-      if(r>80&&r-b>35&&r>=g&&g>=b-25) for(let k=0;k<3;k++) p[i+k]*=piel[k];          // piel
-      else if(a.pelo&&nombre.startsWith('pelo')&&Math.max(r,g,b)-Math.min(r,g,b)<35&&r<150)
-        for(let k=0;k<3;k++) p[i+k]=pelo[k]*(r+g+b)/150;                               // cabello
-    }
-    x.putImageData(d,0,0);
+  const c=lienzo(W,H), x=c.getContext('2d',{willReadFrequently:true}); x.drawImage(imagen(nombre),0,0);
+  const d=x.getImageData(0,0,W,H), p=d.data, esPelo=nombre.startsWith('pelo');
+  const piel=rgb(OPCIONES.piel[a.piel]).map((v,i)=>v/rgb(OPCIONES.piel[1])[i]), pelo=rgb(OPCIONES.pelo[a.pelo]);
+  for(let i=0;i<p.length;i+=4){
+    const r=p[i],g=p[i+1],b=p[i+2];
+    if(r>80&&r-b>35&&r>=g&&g>=b-25) for(let k=0;k<3;k++) p[i+k]*=piel[k];          // piel
+    else if(a.pelo&&esPelo&&Math.max(r,g,b)-Math.min(r,g,b)<35&&r<150)
+      for(let k=0;k<3;k++) p[i+k]=pelo[k]*(r+g+b)/150;                               // cabello
   }
-  hechas.set(llave,c); return c;
+  x.putImageData(d,0,0); guardar(hechas,llave,c,40); return c;
 }
 const listas=new Map();
 export function dibujar(a,{alto=256,cabeza=false}={}){
   a={...AVATAR_BASE,...a};
-  const llave=[a.cuerpo,a.piel,a.estilo,a.pelo,a.camiseta,a.shorts,cabeza].join();
+  const B=a.cuerpo===1, llave=[a.cuerpo,a.cara,a.piel,a.estilo,a.pelo,a.camiseta,a.shorts,cabeza].join();
+  const img=src=>`<img src="${src}" height="${alto}" style="max-width:100%;object-fit:contain;image-rendering:pixelated" alt="Personaje">`;
   if(!listas.has(llave)){
-    const c=document.createElement('canvas'); c.width=460; c.height=980;
-    const x=c.getContext('2d'), B=a.cuerpo===1;
-    x.drawImage(tenir(B?'B':'A',a),0,0);
-    if(!B&&a.shorts) x.drawImage(IMG.short,0,0);     // la ropa actual solo está hecha para A
-    if(!B&&a.camiseta) x.drawImage(IMG.camiseta,0,0);
-    if(a.estilo) x.drawImage(tenir('pelo'+a.estilo,a),B?-7:0,B?33:0);
+    const deB=a.cara>=5, dx=B===deB?0:B?-3:3, dy=B===deB?0:B?17:-17;
+    const capas=[[B?'B':'A',0,0,true],['cara'+a.cara,dx,dy,true]];
+    if(!B&&a.shorts) capas.push(['short',0,0]);       // la ropa actual solo está hecha para A
+    if(!B&&a.camiseta) capas.push(['camiseta',0,0]);
+    if(a.estilo) capas.push(['pelo'+a.estilo,B?-4:0,B?16:0,true]);
+    if(capas.map(([n])=>imagen(n)).includes(null)) return img('data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==').replace('height',`width="${cabeza?alto:Math.round(alto*W/H)}" height`);
+    const c=lienzo(W,H), x=c.getContext('2d');
+    for(const [n,px,py,color] of capas) x.drawImage(color?tenir(n,a):imagen(n),px,py);
     let sale=c;
-    if(cabeza){ sale=document.createElement('canvas'); sale.width=sale.height=300;
-      sale.getContext('2d').drawImage(c,80,B?50:20,300,300,0,0,300,300); }
-    listas.set(llave,sale.toDataURL());
+    if(cabeza){ sale=lienzo(150,150); sale.getContext('2d').drawImage(c,40,B?25:10,150,150,0,0,150,150); }
+    guardar(listas,llave,sale.toDataURL(),80);
   }
-  return `<img src="${listas.get(llave)}" height="${alto}" style="max-width:100%;object-fit:contain;image-rendering:pixelated" alt="Personaje">`;
+  return img(listas.get(llave));
 }

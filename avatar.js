@@ -6,7 +6,7 @@ export const OPCIONES={
   cuerpo:['A','B'],piel:['#ffdbb5','#f4b98a','#e0a072','#b97a50','#8d5534','#5a3522'],
   cara:lista(10),ojos:['#5a3018','#8a5524','#3f7f4f','#3b74c4','#6b7785','#b5791f'],
   peinado:lista(16),pelo:['#2c2b36','#5a3620','#a4642c','#e8c15a','#c7453b','#dcdce4','#4b8fe0','#d668b0'],
-  silla:[0,1],sup:lista(7),inf:lista(7),gorro:lista(5),lentes:[0,1],buds:[0,1],muneca:lista(3),guantes:[0,1],cinto:[0,1],brazoD:lista(9),brazoI:lista(9),piernaD:lista(9),piernaI:lista(9),
+  silla:[0,1],sup:lista(7),inf:lista(7),gorro:lista(5),lentes:[0,1],buds:[0,1],muneca:lista(3),guantes:[0,1],brazoD:lista(9),brazoI:lista(9),piernaD:lista(9),piernaI:lista(9),
   playera:['#45464f','#eeeeee','#ef6f6c','#42a5f5','#2b3350','#7ef0c0'],short:['#45464f','#2d62a8','#8a8458','#e06d78']
 };
 export const AVATAR_BASE={...Object.fromEntries(Object.keys(OPCIONES).map(k=>[k,0])),piel:1,peinado:0,nombre:'',listo:false,v:3};
@@ -106,7 +106,6 @@ export function dibujar(a,{alto=256,cabeza=false}={}){
   if(a.peinado) for(const [x,y,,c] of puntos(SP.pelos[a.peinado-1])) put(x+dx,y+dy,a.pelo?tinte(rgb(c),48,col('pelo')):c);
   // Accesorios
   const A=RP.acc, cab=puntos(SP.caras[a.cara]), fx=cab.map(p=>p[0]), hx=(Math.min(...fx)+Math.max(...fx))/2, tope=Math.min(...cab.map(p=>p[1]));
-  if(a.cinto) poner(A.cinto,cx,151,put,undefined,f);
   [0,1].forEach(i=>{
     if(ext[i]) return;
     const y1=Math.max(...miembros[i].map(p=>p[1])), xs=miembros[i].filter(p=>p[1]===y1-14).map(p=>p[0]), x=(Math.min(...xs)+Math.max(...xs))/2;

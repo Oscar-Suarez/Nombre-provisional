@@ -1,6 +1,6 @@
 import * as J from './core.js';
 import * as P from './plataforma.js';
-import {OPCIONES,AVATAR_BASE,dibujar,migrar,icono} from './avatar.js?v=4';
+import {OPCIONES,AVATAR_BASE,dibujar,migrar,icono} from './avatar.js?v=5';
 const NOMBRE='Nombre provisional';
 const PIN_HASH='27027beffa9eb1950db11fff4ba57ea1db77da582b1bd8dc6fd3666cbcae7aed'; // SHA-256; es seguridad solo para pruebas
 const MAX_CAMBIOS=3;
@@ -12,8 +12,8 @@ const S=Object.assign(J.nuevoEstado(), await P.cargar());
 S.avatar=migrar(S.avatar);
 const esc=t=>t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let parte='Cuerpo';
-const PARTES={Cuerpo:['cuerpo','piel'],Cara:['cara','ojos'],'Características':['brazoD','brazoI','piernaD','piernaI','silla'],Cabello:['peinado','pelo'],Ropa:['sup','inf','playera','short'],Accesorios:['gorro','lentes','buds','muneca','guantes','cinto']};
-const TITULOS={sup:'Prenda superior',inf:'Prenda inferior',gorro:'Cabeza',lentes:'Lentes',buds:'Auriculares',muneca:'Muñeca',guantes:'Guantes',cinto:'Cinturón',cuerpo:'Cuerpo',piel:'Tono de piel',brazoD:'Brazo derecho',brazoI:'Brazo izquierdo',piernaD:'Pierna derecha',piernaI:'Pierna izquierda',ojos:'Color de ojos',pelo:'Color de cabello',playera:'Color del top (cuerpo B)',short:'Color del short'};
+const PARTES={Cuerpo:['cuerpo','piel'],Cara:['cara','ojos'],'Características':['brazoD','brazoI','piernaD','piernaI','silla'],Cabello:['peinado','pelo'],Ropa:['sup','inf','playera','short'],Accesorios:['gorro','lentes','buds','muneca','guantes']};
+const TITULOS={sup:'Prenda superior',inf:'Prenda inferior',gorro:'Cabeza',lentes:'Lentes',buds:'Auriculares',muneca:'Muñeca',guantes:'Guantes',cuerpo:'Cuerpo',piel:'Tono de piel',brazoD:'Brazo derecho',brazoI:'Brazo izquierdo',piernaD:'Pierna derecha',piernaI:'Pierna izquierda',ojos:'Color de ojos',pelo:'Color de cabello',playera:'Color del top (cuerpo B)',short:'Color del short'};
 const EXTRAS={silla:'Silla de ruedas'};
 function opcion(k,v,i,texto){
   const on=S.avatar[k]===v, color=typeof v==='string'&&v[0]==='#', idx=color||k==='cuerpo'?i:v;

@@ -1,11 +1,11 @@
 // Personaje por capas PNG (carpeta arte/). Todas miden 460x980 y salen del mismo maniquí.
-const NOMBRES=['A','B','camiseta','short',...Array.from({length:9},(_,i)=>'pelo'+(i+1))];
+const NOMBRES=['A','B','camiseta','short',...Array.from({length:17},(_,i)=>'pelo'+(i+1))];
 const IMG=Object.fromEntries(await Promise.all(NOMBRES.map(n=>new Promise(ok=>{
-  const im=new Image(); im.onload=im.onerror=()=>ok([n,im]); im.src=`./arte/${n}.png?v=1`; }))));
+  const im=new Image(); im.onload=im.onerror=()=>ok([n,im]); im.src=`./arte/${n}.png?v=2`; }))));
 
 export const OPCIONES={
   cuerpo:['A','B'], piel:['#ffdbb5','#f4b98a','#e0a072','#b97a50','#8d5534','#5a3522'],
-  estilo:[0,1,2,3,4,5,6,7,8,9], pelo:['#2c2b36','#5a3620','#a4642c','#e8c15a','#c7453b','#dcdce4','#4b8fe0','#d668b0'],
+  estilo:[...Array(18).keys()], pelo:['#2c2b36','#5a3620','#a4642c','#e8c15a','#c7453b','#dcdce4','#4b8fe0','#d668b0'],
   camiseta:[0,1], shorts:[0,1]
 };
 export const AVATAR_BASE={cuerpo:0,piel:1,estilo:1,pelo:0,camiseta:0,shorts:0,nombre:'',listo:false,v:3};
@@ -44,8 +44,8 @@ export function dibujar(a,{alto=256,cabeza=false}={}){
     if(!B&&a.camiseta) x.drawImage(IMG.camiseta,0,0);
     if(a.estilo) x.drawImage(tenir('pelo'+a.estilo,a),B?-7:0,B?33:0);
     let sale=c;
-    if(cabeza){ sale=document.createElement('canvas'); sale.width=sale.height=240;
-      sale.getContext('2d').drawImage(c,95,B?40:10,240,240,0,0,240,240); }
+    if(cabeza){ sale=document.createElement('canvas'); sale.width=sale.height=300;
+      sale.getContext('2d').drawImage(c,80,B?50:20,300,300,0,0,300,300); }
     listas.set(llave,sale.toDataURL());
   }
   return `<img src="${listas.get(llave)}" height="${alto}" style="max-width:100%;object-fit:contain;image-rendering:pixelated" alt="Personaje">`;

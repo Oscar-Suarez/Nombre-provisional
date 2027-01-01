@@ -1,6 +1,6 @@
 import * as J from './core.js';
 import * as P from './plataforma.js';
-import {OPCIONES,AVATAR_BASE,dibujar,migrar,icono} from './avatar.js?v=6';
+import {OPCIONES,AVATAR_BASE,dibujar,migrar,icono} from './avatar.js?v=7';
 const NOMBRE='Nombre provisional';
 const PIN_HASH='27027beffa9eb1950db11fff4ba57ea1db77da582b1bd8dc6fd3666cbcae7aed'; // SHA-256; es seguridad solo para pruebas
 const MAX_CAMBIOS=3;

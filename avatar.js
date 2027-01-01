@@ -5,7 +5,7 @@ export const OPCIONES={
   cuerpo:['A','B'],piel:['#ffdbb5','#f4b98a','#e0a072','#b97a50','#8d5534','#5a3522'],
   cara:lista(10),ojos:['#5a3018','#8a5524','#3f7f4f','#3b74c4','#6b7785','#b5791f'],
   peinado:lista(16),pelo:['#2c2b36','#5a3620','#a4642c','#e8c15a','#c7453b','#dcdce4','#4b8fe0','#d668b0'],
-  vitiligo:[0,1],pecas:[0,1],cicatriz:[0,1],silla:[0,1],brazoD:[0,1,2],brazoI:[0,1,2],piernaD:[0,1,2],piernaI:[0,1,2],
+  vitiligo:[0,1],pecas:[0,1],cicatriz:[0,1],silla:[0,1],brazoD:lista(9),brazoI:lista(9),piernaD:lista(9),piernaI:lista(9),
   playera:['#45464f','#eeeeee','#ef6f6c','#42a5f5','#2b3350','#7ef0c0'],short:['#45464f','#2d62a8','#8a8458','#e06d78']
 };
 export const AVATAR_BASE={...Object.fromEntries(Object.keys(OPCIONES).map(k=>[k,0])),piel:1,peinado:0,nombre:'',listo:false,v:3};
@@ -39,15 +39,17 @@ export function dibujar(a,{alto=256,cabeza=false}={}){
   let pieY=0;
   for(const p of cuerpo){ pieY=Math.max(pieY,p[1]); if(p[2]>='0'&&p[2]<='3') miembros[+p[2]].push(p) }
   // Hasta dónde llega cada muñón
-  const fin=miembros.map((m,i)=>{const ys=m.map(p=>p[1]),y0=Math.min(...ys),y1=Math.max(...ys);return Math.round(y0+(y1-y0)*(i<2?.42:.3))});
+  const fin=miembros.map((m,i)=>{const ys=m.map(p=>p[1]),y0=Math.min(...ys),y1=Math.max(...ys);return Math.round(y0+(y1-y0)*(i<2?([4,5].includes(ext[i])?.6:.42):.3))});
   const ancho=miembros.map((m,i)=>{const xs=m.filter(p=>p[1]===fin[i]).map(p=>p[0]);return [Math.min(...xs),Math.max(...xs)]});
   for(const [x,y,t,c] of cuerpo){
     let r=c;
+    if((t<'0'||t>'3')&&[2,3].some(i=>ext[i]&&y>fin[i]+2&&x>=ancho[i][0]-6&&x<=ancho[i][1]+6&&y>pieY-40)) continue;
     if(t>='0'&&t<='3'){
       const e=ext[+t];
+      if(e>1&&(t<'2'?[4,5].includes(e)||e===7:e===4||e===5)){ if(t>'1'||e===7) continue; }
       r=carne(x,y,c);
       if(e){
-        const [i0,i1]=ancho[+t],quita=e===1?Math.max(0,4-(fin[+t]-y)):0; // extremo redondeado
+        const [i0,i1]=ancho[+t],quita=e?Math.max(0,4-(fin[+t]-y)):0; // extremo redondeado
         if(y>fin[+t]||(quita&&(x<i0+quita||x>i1-quita))) continue;
         if(y===fin[+t]||(quita&&(x<=i0+quita||x>=i1-quita))) r=borde;
       }
@@ -56,13 +58,22 @@ export function dibujar(a,{alto=256,cabeza=false}={}){
     else if(t==='b'&&a.short) r=tinte(rgb(c),70,col('short'));
     put(x,y,r);
   }
-  const R=(x,y,w,h,c)=>{for(let j=-1;j<=h;j++)for(let i=-1;i<=w;i++)put(x+i,y+j,i<0||j<0||i===w||j===h?'#2a2d38':c)};
-  ext.forEach((e,i)=>{ // prótesis: encaje oscuro, barra metálica y pie o mano
-    if(e!==2) return;
-    const [i0,i1]=ancho[i],cx=Math.round((i0+i1)/2),y=fin[i],abajo=i<2?Math.round(Math.max(...miembros[i].map(p=>p[1]))-5):pieY-5;
-    R(i0+1,y-2,i1-i0-1,7,'#3c404c'); R(cx-2,y+6,5,abajo-y-6,'#aab4c4');
-    if(i<2){R(cx-3,abajo,6,3,'#aab4c4');R(i===0?cx-3:cx+1,abajo+3,2,3,'#aab4c4')}
-    else R(i===2?cx-6:cx-3,abajo,10,4,'#5a6070');
+  // Prótesis: cada sprite se escala al largo del miembro que reemplaza
+  ext.forEach((e,i)=>{
+    if(e<2) return;
+    const brazo=i<2,n=e-2,s=SP[brazo?'brazo':'pierna'][n],ys=miembros[i].map(p=>p[1]);
+    const y0=Math.min(...ys),abajo=brazo?Math.max(...ys)+2:pieY;
+    const completa=brazo?n===5:n===2||n===3, mano=brazo&&(n===2||n===3);
+    const arriba=completa?y0:mano?fin[i]-3:fin[i]-6;
+    const alto=n===6?Math.round((abajo-arriba)*.5):abajo-arriba+1;
+    const pts=puntos(s),w=s[2],h=Math.max(...pts.map(p=>p[1]))+1,mapa=new Map(pts.map(p=>[p[1]*w+p[0],p]));
+    const an=Math.max(1,Math.round(w*alto/h));
+    const fila=miembros[i].filter(p=>p[1]===(completa?y0+8:Math.min(arriba+3,abajo-2))).map(p=>p[0]);
+    const cx=(Math.min(...fila)+Math.max(...fila))/2, x0=Math.round(cx-an/2);
+    for(let y=0;y<alto;y++)for(let x=0;x<an;x++){
+      const sx=Math.floor(x*w/an),p=mapa.get(Math.floor(y*h/alto)*w+(i%2?w-1-sx:sx));
+      if(p) put(x0+x,arriba+y,p[2]==='s'?carne(x0+x,arriba+y,p[3]):p[3]);
+    }
   });
   for(const [x,y,t,c] of puntos(SP.caras[a.cara])) put(x,y,t==='s'?carne(x,y,c):t==='e'&&a.ojos?tinte(rgb(c),55,col('ojos')):c);
   if(a.pecas) for(const [x,y] of [[45,82],[48,84],[46,86],[66,82],[69,84],[67,86]]) put(x,y,tinte([160,160,160],198,piel));
@@ -79,4 +90,8 @@ export function dibujar(a,{alto=256,cabeza=false}={}){
   if(hechos.size>200) hechos.clear();
   hechos.set(llave,svg);
   return svg;
+}
+export function icono(miembro,v){
+  const s=SP[miembro.startsWith('brazo')?'brazo':'pierna'][v-2],pts=puntos(s),h=Math.max(...pts.map(p=>p[1]))+1;
+  return `<svg viewBox="0 0 ${s[2]} ${h}" height="56" shape-rendering="crispEdges">${pts.map(p=>`<rect x="${p[0]}" y="${p[1]}" width="1" height="1" fill="${p[3]}"/>`).join('')}</svg>`;
 }

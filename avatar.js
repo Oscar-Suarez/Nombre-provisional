@@ -24,7 +24,7 @@ function imagen(n){
     i=new Image(); IMG.set(n,i);
     i.onload=()=>{ i.lista=true; if(!pendiente){ pendiente=true; setTimeout(()=>{pendiente=false;avisar()},60) } };
     i.onerror=()=>IMG.delete(n);
-    i.src=`./arte/${n}.webp?v=4`;
+    i.src=`./arte/${n}.webp?v=5`;
   }
   return i.lista?i:null;
 }
@@ -50,13 +50,13 @@ const listas=new Map();
 export function dibujar(a,{alto=256,cabeza=false}={}){
   a={...AVATAR_BASE,...a};
   const B=a.cuerpo===1, llave=[a.cuerpo,a.cara,a.piel,a.estilo,a.pelo,a.camiseta,a.shorts,cabeza].join();
-  const img=src=>`<img src="${src}" height="${alto}" style="max-width:100%;object-fit:contain;image-rendering:pixelated" alt="Personaje">`;
+  const img=src=>`<img src="${src}" height="${alto}" style="max-width:100%;object-fit:contain;image-rendering:${!cabeza&&alto>200&&devicePixelRatio>=2?'pixelated':'auto'}" alt="Personaje">`;
   if(!listas.has(llave)){
     const deB=a.cara>=5, dx=B===deB?0:B?-3:3, dy=B===deB?0:B?17:-17;
     const capas=[[B?'B':'A',0,0,true],['cara'+a.cara,dx,dy,true]];
     if(!B&&a.shorts) capas.push(['short',0,0]);       // la ropa actual solo está hecha para A
     if(!B&&a.camiseta) capas.push(['camiseta',0,0]);
-    if(a.estilo) capas.push(['pelo'+a.estilo,B?-4:0,B?16:0,true]);
+    if(a.estilo) capas.push(['pelo'+a.estilo+(B?'b':''),0,0,true]);
     if(capas.map(([n])=>imagen(n)).includes(null)) return img('data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==').replace('height',`width="${cabeza?alto:Math.round(alto*W/H)}" height`);
     const c=lienzo(W,H), x=c.getContext('2d');
     for(const [n,px,py,color] of capas) x.drawImage(color?tenir(n,a):imagen(n),px,py);

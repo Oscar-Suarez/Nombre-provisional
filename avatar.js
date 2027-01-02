@@ -1,6 +1,6 @@
 // Personaje por capas (carpeta arte/). Todas miden 230x490 y salen del mismo maniquí.
 const W=230,H=490;
-// Archivos de arte/ de cada prenda (0 = ninguna). Por ahora solo para el cuerpo A.
+// Archivos de arte/ de cada prenda (0 = ninguna). Las del cuerpo B terminan en "b".
 const SUP=[null,'camiseta','tirantes','tirantes_azul','top','sudadera','chamarra'];
 const INF=[null,'short','shortcorto','compresion','bermuda','jogger','leggings'];
 export const OPCIONES={
@@ -27,7 +27,7 @@ function imagen(n){
     i=new Image(); IMG.set(n,i);
     i.onload=()=>{ i.lista=true; if(!pendiente){ pendiente=true; setTimeout(()=>{pendiente=false;avisar()},60) } };
     i.onerror=()=>IMG.delete(n);
-    i.src=`./arte/${n}.webp?v=6`;
+    i.src=`./arte/${n}.webp?v=7`;
   }
   return i.lista?i:null;
 }
@@ -57,8 +57,9 @@ export function dibujar(a,{alto=256,cabeza=false}={}){
   if(!listas.has(llave)){
     const deB=a.cara>=5, dx=B===deB?0:B?-3:3, dy=B===deB?0:B?17:-17;
     const capas=[[B?'B':'A',0,0,true],['cara'+a.cara,dx,dy,true]];
-    if(!B&&a.shorts) capas.push([INF[a.shorts],0,0]);
-    if(!B&&a.camiseta) capas.push([SUP[a.camiseta],0,0]);
+    const b=B?'b':'';
+    if(a.shorts) capas.push([INF[a.shorts]+b,0,0]);
+    if(a.camiseta) capas.push([SUP[a.camiseta]+b,0,0]);
     if(a.estilo) capas.push(['pelo'+a.estilo+(B?'b':''),0,0,true]);
     if(capas.map(([n])=>imagen(n)).includes(null)) return img('data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==').replace('height',`width="${cabeza?alto:Math.round(alto*W/H)}" height`);
     const c=lienzo(W,H), x=c.getContext('2d');

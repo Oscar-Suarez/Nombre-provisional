@@ -1,10 +1,13 @@
 // Personaje por capas (carpeta arte/). Todas miden 230x490 y salen del mismo maniquí.
 const W=230,H=490;
+// Archivos de arte/ de cada prenda (0 = ninguna). Por ahora solo para el cuerpo A.
+const SUP=[null,'camiseta','tirantes','tirantes_azul','top','sudadera','chamarra'];
+const INF=[null,'short','shortcorto','compresion','bermuda','jogger','leggings'];
 export const OPCIONES={
   cuerpo:['A','B'], cara:[...Array(10).keys()], // 0-4 dibujadas sobre A, 5-9 sobre B; sirven en ambos
   piel:['#ffdbb5','#f4b98a','#e0a072','#b97a50','#8d5534','#5a3522'],
   estilo:[...Array(18).keys()], pelo:['#2c2b36','#5a3620','#a4642c','#e8c15a','#c7453b','#dcdce4','#4b8fe0','#d668b0'],
-  camiseta:[0,1], shorts:[0,1]
+  camiseta:[...SUP.keys()], shorts:[...INF.keys()]
 };
 export const AVATAR_BASE={cuerpo:0,cara:0,piel:1,estilo:1,pelo:0,camiseta:0,shorts:0,nombre:'',listo:false,v:4};
 export function migrar(a){ // conserva los datos guardados
@@ -24,7 +27,7 @@ function imagen(n){
     i=new Image(); IMG.set(n,i);
     i.onload=()=>{ i.lista=true; if(!pendiente){ pendiente=true; setTimeout(()=>{pendiente=false;avisar()},60) } };
     i.onerror=()=>IMG.delete(n);
-    i.src=`./arte/${n}.webp?v=5`;
+    i.src=`./arte/${n}.webp?v=6`;
   }
   return i.lista?i:null;
 }
@@ -54,8 +57,8 @@ export function dibujar(a,{alto=256,cabeza=false}={}){
   if(!listas.has(llave)){
     const deB=a.cara>=5, dx=B===deB?0:B?-3:3, dy=B===deB?0:B?17:-17;
     const capas=[[B?'B':'A',0,0,true],['cara'+a.cara,dx,dy,true]];
-    if(!B&&a.shorts) capas.push(['short',0,0]);       // la ropa actual solo está hecha para A
-    if(!B&&a.camiseta) capas.push(['camiseta',0,0]);
+    if(!B&&a.shorts) capas.push([INF[a.shorts],0,0]);
+    if(!B&&a.camiseta) capas.push([SUP[a.camiseta],0,0]);
     if(a.estilo) capas.push(['pelo'+a.estilo+(B?'b':''),0,0,true]);
     if(capas.map(([n])=>imagen(n)).includes(null)) return img('data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==').replace('height',`width="${cabeza?alto:Math.round(alto*W/H)}" height`);
     const c=lienzo(W,H), x=c.getContext('2d');

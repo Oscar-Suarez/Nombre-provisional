@@ -1,6 +1,6 @@
 import * as J from './core.js';
 import * as P from './plataforma.js';
-import {OPCIONES,AVATAR_BASE,dibujar,migrar,icono,alCargar} from './avatar.js?v=12';
+import {OPCIONES,AVATAR_BASE,dibujar,migrar,icono,alCargar} from './avatar.js?v=13';
 const NOMBRE='Nombre provisional';
 const PIN_HASH='27027beffa9eb1950db11fff4ba57ea1db77da582b1bd8dc6fd3666cbcae7aed'; // SHA-256; es seguridad solo para pruebas
 const MAX_CAMBIOS=3;
@@ -12,14 +12,14 @@ const S=Object.assign(J.nuevoEstado(), await P.cargar());
 S.avatar=migrar(S.avatar);
 const esc=t=>t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let parte='Cuerpo';
-const PARTES={Cuerpo:['cuerpo','piel'],Cara:['cara'],Cabello:['estilo','pelo'],Ropa:['camiseta','shorts']};
+const PARTES={Cuerpo:['cuerpo','piel'],Cara:['cara'],Cabello:['estilo','pelo'],Ropa:['camiseta','shorts'],Accesorios:['gorro','audio','muneca','guantes']};
 const CARAS=['Tranquila','Sonrisa','Enfoque','Esfuerzo','Amigable'].concat(['Tranquila 2','Sonrisa 2','Enfoque 2','Esfuerzo 2','Amigable 2']);
-const TITULOS={cara:'Expresión',estilo:'Peinado',camiseta:'Prenda superior',shorts:'Prenda inferior',sup:'Prenda superior',inf:'Prenda inferior',gorro:'Cabeza',lentes:'Lentes',buds:'Auriculares',muneca:'Muñeca',guantes:'Guantes',cuerpo:'Cuerpo',piel:'Tono de piel',brazoD:'Brazo derecho',brazoI:'Brazo izquierdo',piernaD:'Pierna derecha',piernaI:'Pierna izquierda',ojos:'Color de ojos',pelo:'Color de cabello',playera:'Color del top (cuerpo B)',short:'Color del short'};
+const TITULOS={cara:'Expresión',estilo:'Peinado',camiseta:'Prenda superior',shorts:'Prenda inferior',sup:'Prenda superior',inf:'Prenda inferior',gorro:'Cabeza',lentes:'Lentes',buds:'Auriculares',audio:'Audífonos',muneca:'Muñeca',guantes:'Guantes',cuerpo:'Cuerpo',piel:'Tono de piel',brazoD:'Brazo derecho',brazoI:'Brazo izquierdo',piernaD:'Pierna derecha',piernaI:'Pierna izquierda',ojos:'Color de ojos',pelo:'Color de cabello',playera:'Color del top (cuerpo B)',short:'Color del short'};
 const EXTRAS={silla:'Silla de ruedas'};
 function opcion(k,v,i,texto){
   const on=S.avatar[k]===v, color=typeof v==='string'&&v[0]==='#', idx=color||k==='cuerpo'?i:v;
   const sel=on||S.avatar[k]===idx;
-  const dentro=color?'':texto??(/^(brazo|pierna)/.test(k)&&v>1?icono(k,v):null)??dibujar({...S.avatar,[k]:idx},{alto:k==='estilo'?64:84,cabeza:['estilo','cara'].includes(k)});
+  const dentro=color?'':texto??(/^(brazo|pierna)/.test(k)&&v>1?icono(k,v):null)??dibujar({...S.avatar,[k]:idx},{alto:k==='estilo'?64:84,cabeza:['estilo','cara','gorro','audio'].includes(k)});
   return `<button data-a="ropa:${k}.${idx}" class="op${sel?' on':''}" aria-pressed="${sel}" aria-label="${k==='cara'?CARAS[i]:`${TITULOS[k]||texto||k} ${i+1}`}" ${color?`style="background:${v}"`:''}>${dentro}</button>`;
 }
 const fila=(t,h)=>`${t?`<p>${t}</p>`:''}<div class="fila">${h}</div>`;

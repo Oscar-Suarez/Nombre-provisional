@@ -1,5 +1,7 @@
 // Personaje por capas (carpeta arte/). Todas miden 230x490 y salen del mismo maniquí.
 const W=230,H=490;
+// Accesorios. Los de cabeza usan un solo dibujo; los de brazos tienen versión "b" para el cuerpo B.
+const GORRO=[null,'banda','gorro'], AUDIO=[null,'audifonos','buds'], MUNECA=[null,'reloj','munequeras'], GUANTES=[null,'guantes'];
 // Archivos de arte/ de cada prenda (0 = ninguna). Las del cuerpo B terminan en "b".
 const SUP=[null,'camiseta','tirantes','tirantes_azul','top','sudadera','chamarra'];
 const INF=[null,'short','shortcorto','compresion','bermuda','jogger','leggings'];
@@ -7,12 +9,13 @@ export const OPCIONES={
   cuerpo:['A','B'], cara:[...Array(10).keys()], // 0-4 dibujadas sobre A, 5-9 sobre B; sirven en ambos
   piel:['#ffdbb5','#f4b98a','#e0a072','#b97a50','#8d5534','#5a3522'],
   estilo:[...Array(18).keys()], pelo:['#2c2b36','#5a3620','#a4642c','#e8c15a','#c7453b','#dcdce4','#4b8fe0','#d668b0'],
-  camiseta:[...SUP.keys()], shorts:[...INF.keys()]
+  camiseta:[...SUP.keys()], shorts:[...INF.keys()], gorro:[...GORRO.keys()], audio:[...AUDIO.keys()], muneca:[...MUNECA.keys()], guantes:[...GUANTES.keys()]
 };
-export const AVATAR_BASE={cuerpo:0,cara:0,piel:1,estilo:1,pelo:0,camiseta:0,shorts:0,nombre:'',listo:false,v:4};
+export const AVATAR_BASE={cuerpo:0,cara:0,piel:1,estilo:1,pelo:0,camiseta:0,shorts:0,gorro:0,audio:0,muneca:0,guantes:0,nombre:'',listo:false,v:4};
 export function migrar(a){ // conserva los datos guardados
   const n={...AVATAR_BASE,...a,v:4};
   if(a&&!(a.v>=4)) n.cara=a.cara==null?(n.cuerpo===1?9:0):a.cara+n.cuerpo*5;
+  for(const k of ['camiseta','shorts','gorro','audio','muneca','guantes']) if(!(n[k]>=0&&n[k]<OPCIONES[k].length)) n[k]=0;
   return n;
 }
 export const icono=()=>'';
@@ -27,7 +30,7 @@ function imagen(n){
     i=new Image(); IMG.set(n,i);
     i.onload=()=>{ i.lista=true; if(!pendiente){ pendiente=true; setTimeout(()=>{pendiente=false;avisar()},60) } };
     i.onerror=()=>IMG.delete(n);
-    i.src=`./arte/${n}.webp?v=7`;
+    i.src=`./arte/${n}.webp?v=8`;
   }
   return i.lista?i:null;
 }
@@ -49,10 +52,20 @@ function tenir(nombre,a){
   }
   x.putImageData(d,0,0); guardar(hechas,llave,c,40); return c;
 }
+// Recorta el cabello que quedaría por encima del gorro
+function bajoGorro(pelo,dx,dy){
+  const g=lienzo(W,H), q=g.getContext('2d'); q.drawImage(imagen('gorro'),dx,dy);
+  const p=q.getImageData(0,0,W,H).data, borde=[];
+  for(let x=0;x<W;x++){ let y=H-1; while(y>=0&&!p[(y*W+x)*4+3]) y--; borde[x]=y; }
+  const usadas=borde.map((y,x)=>y>=0?x:-1).filter(x=>x>=0), a=usadas[0], z=usadas.at(-1);
+  const c=lienzo(W,H), o=c.getContext('2d'); o.drawImage(pelo,0,0);
+  for(let x=0;x<W;x++){ const y=borde[Math.min(z,Math.max(a,x))]; if(y>0) o.clearRect(x,0,1,y-6); }
+  return c;
+}
 const listas=new Map();
 export function dibujar(a,{alto=256,cabeza=false}={}){
   a={...AVATAR_BASE,...a};
-  const B=a.cuerpo===1, llave=[a.cuerpo,a.cara,a.piel,a.estilo,a.pelo,a.camiseta,a.shorts,cabeza].join();
+  const B=a.cuerpo===1, llave=[a.cuerpo,a.cara,a.piel,a.estilo,a.pelo,a.camiseta,a.shorts,a.gorro,a.audio,a.muneca,a.guantes,cabeza].join();
   const img=src=>`<img src="${src}" height="${alto}" style="max-width:100%;object-fit:contain;image-rendering:${!cabeza&&alto>200&&devicePixelRatio>=2?'pixelated':'auto'}" alt="Personaje">`;
   if(!listas.has(llave)){
     const deB=a.cara>=5, dx=B===deB?0:B?-3:3, dy=B===deB?0:B?17:-17;
@@ -60,10 +73,19 @@ export function dibujar(a,{alto=256,cabeza=false}={}){
     const b=B?'b':'';
     if(a.shorts) capas.push([INF[a.shorts]+b,0,0]);
     if(a.camiseta) capas.push([SUP[a.camiseta]+b,0,0]);
+    if(a.muneca) capas.push([MUNECA[a.muneca]+b,0,0]);
+    if(a.guantes) capas.push([GUANTES[a.guantes]+b,0,0]);
     if(a.estilo) capas.push(['pelo'+a.estilo+(B?'b':''),0,0,true]);
+    const cx=B?-3:0, cy=B?17:0; // la cabeza del cuerpo B está más abajo
+    if(a.gorro) capas.push([GORRO[a.gorro],cx,cy]);
+    if(a.audio) capas.push([AUDIO[a.audio],cx,cy]);
     if(capas.map(([n])=>imagen(n)).includes(null)) return img('data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==').replace('height',`width="${cabeza?alto:Math.round(alto*W/H)}" height`);
     const c=lienzo(W,H), x=c.getContext('2d');
-    for(const [n,px,py,color] of capas) x.drawImage(color?tenir(n,a):imagen(n),px,py);
+    for(const [n,px,py,color] of capas){
+      let capa=color?tenir(n,a):imagen(n);
+      if(n.startsWith('pelo')&&GORRO[a.gorro]==='gorro') capa=bajoGorro(capa,B?-3:0,B?17:0);
+      x.drawImage(capa,px,py);
+    }
     let sale=c;
     if(cabeza){ sale=lienzo(150,150); sale.getContext('2d').drawImage(c,40,B?25:10,150,150,0,0,150,150); }
     guardar(listas,llave,sale.toDataURL(),80);
